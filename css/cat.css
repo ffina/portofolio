@@ -1,0 +1,171 @@
+/* Portfolio companion — neutral sage + the site's original green accent. */
+.cat-hero-slot { position:relative; z-index: 11; width:min(260px,100%); align-self:center; margin:24px auto 0; }
+.hero-section:has(.cat-hero-slot) { padding-top:48px; padding-bottom:110px; }
+.cat-companion { --cat-accent:#4ade80; position:relative; width:100%; color:#d5e0d8; font-family:inherit; text-align:center; }
+.cat-companion.is-mini { position:fixed; bottom: max(16px, env(safe-area-inset-bottom)); right: max(16px, env(safe-area-inset-right)); width:112px; z-index:35; }
+.cat-stage { position:relative; height:150px; border-bottom:1px solid #4ade8033; }
+.cat-companion.is-mini .cat-stage {height:76px;}
+.cat-pet { position:absolute; bottom:0; left:50%; width:132px; transform:translateX(-50%); padding:0; border:0; background:none; cursor:pointer; transition:left .55s cubic-bezier(.2,.8,.2,1); }
+.is-mini .cat-pet {width:70px;}
+.cat-pet svg {display:block;width:100%;overflow:visible;filter:drop-shadow(0 5px 8px #0006);}
+.cat-pet:focus-visible,.cat-ball:focus-visible,.cat-toggle:focus-visible {outline:2px solid #4ade80;outline-offset:4px;border-radius:8px;}
+.cat-tail {transform-origin:141px 145px;animation:cat-tail 3.8s ease-in-out infinite;}
+.cat-eyes { transform-origin:100px 82px;animation:cat-blink 6s infinite; }
+.cat-pet.is-petted svg {animation:cat-hop .45s ease;}
+.cat-pet.is-playing svg {animation:cat-hop .6s ease;}
+.cat-pet.is-sleeping .cat-eyes {transform:scaleY(.1);animation:none;}
+.cat-ball {position:absolute; bottom:0; left:88%; width:25px;height:25px;border:1px solid #a7f3c0;border-radius:50%; background:repeating-linear-gradient(45deg,#4ade80 0 4px,#247949 4px 6px);cursor:pointer;transform:translateX(-50%);transition:left .5s ease;}
+.is-mini .cat-ball { width:16px;height:16px;}
+.cat-caption {font-size:10px;color:#a3afa6;letter-spacing:.05em; min-height:15px; margin-top:6px;}
+.cat-toggle {background:#151515;color:#a3afa6;border:1px solid #4ade8033;border-radius:999px;padding:3px 9px;margin-top:4px;font-size:10px;cursor:pointer;}
+.cat-toggle:hover {color:#4ade80;}
+.cat-companion.is-hidden .cat-stage,.cat-companion.is-hidden .cat-caption {display:none;}
+.cat-companion.is-hidden {width:auto;}
+.cat-companion .cat-heart {opacity:0;transition:opacity .2s;}
+.cat-companion .is-petted .cat-heart {opacity:1;}
+.cat-companion .cat-book,.cat-companion .cat-glasses {display:none;}
+.cat-companion.is-study .cat-book,.cat-companion.is-study .cat-glasses {display:inline;}
+.cat-nudged {animation:cat-nudge .55s ease;}
+@keyframes cat-tail {0%,100%{transform:rotate(-5deg)}50%{transform:rotate(9deg)}}
+@keyframes cat-blink {0%,43%,47%,100%{transform:scaleY(1)}45%{transform:scaleY(.08)}}
+@keyframes cat-hop {0%,100%{transform:translateY(0)}45%{transform:translateY(-12px) rotate(-4deg)}}
+@keyframes cat-nudge {0%,100%{translate:0 0}40%{translate:7px 0}70%{translate:-2px 0}}
+@media(max-width:767px){.cat-hero-slot{width:190px;margin-top:8px}.cat-stage{height:115px}.cat-pet{width:100px}.cat-companion.is-mini{width:92px;right:10px;bottom:10px}.is-mini .cat-pet{width:58px}.cat-companion.is-mini .cat-stage{height:60px}}
+@media(prefers-reduced-motion:reduce){.cat-companion *, .cat-nudged {animation:none!important;transition:none!important}}
+.cat-hero-slot { min-height:196px; }
+@media(max-width:767px){.cat-hero-slot{min-height:161px}}
+@media(hover:none){.cat-nudged{animation:none}}
+
+/* Balanced desktop hero: name · companion · introduction. */
+.cat-hero-grid { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(150px,.86fr) minmax(0,1fr); gap:clamp(12px,2.5vw,42px); align-items:center; width:100%; }
+.cat-hero-grid > * { grid-column:auto; min-width:0; }
+.cat-hero-grid h1.hero-name { font-size:clamp(3rem,5.6vw,6.6rem); line-height:1.05; overflow-wrap:normal; }
+.cat-hero-grid .hero-meta { transform:none; }
+.cat-hero-grid .cat-hero-slot { margin:0; width:100%; min-height:235px; align-self:center; }
+.cat-hero-grid .cat-stage {height:190px;}
+.cat-hero-grid .cat-pet {width:clamp(105px,10vw,168px);}
+.cat-companion .cat-pet,.cat-companion .cat-ball { transition:none; }
+.cat-companion .cat-ball { touch-action:none; cursor:grab; border-radius:50%; transform:translateX(-50%) rotate(var(--ball-spin,0deg)); }
+.cat-companion .cat-ball:active {cursor:grabbing;}
+.cat-companion .cat-ball:focus-visible {border-radius:50%;}
+.cat-companion .cat-pet:focus-visible {border-radius:12px;}
+.cat-sleep-pose {display:none;}
+.is-sleeping .cat-awake {display:none;}
+.is-sleeping .cat-sleep-pose {display:inline;}
+.cat-zzz {animation:cat-zzz 2.7s ease-in-out infinite;}
+.cat-pet.is-walking svg,.cat-visitor.is-walking svg {animation:cat-step .28s ease-in-out infinite alternate;}
+.is-walking .cat-foot-left {animation:cat-foot .28s ease-in-out infinite alternate;}
+.is-walking .cat-foot-right {animation:cat-foot .28s ease-in-out infinite alternate-reverse;}
+.cat-foot {transform-box:fill-box;transform-origin:center;}
+.cat-companion.is-visiting .cat-stage,.cat-companion.is-visiting .cat-caption {visibility:hidden;}
+.cat-visitor {position:fixed; left:0;top:0;width:76px;height:73px;pointer-events:none;z-index:34;overflow:visible;}
+.cat-visitor svg {display:block;width:100%;filter:drop-shadow(0 2px 3px #0008);}
+.cat-visitor.is-peeking {clip-path:inset(0 0 39% 0); }
+.cat-visitor.is-peeking svg {animation:cat-peek .5s ease-out;}
+.cat-visitor.is-pushing svg {animation:cat-push .45s ease-in-out 2;}
+.project-card.cat-nudged {animation:cat-nudge .7s ease;}
+@keyframes cat-step {from{transform:translateY(-3px) rotate(-3deg)}to{transform:translateY(1px) rotate(3deg)}}
+@keyframes cat-foot {from{transform:translateY(-5px)}to{transform:translateY(1px)}}
+@keyframes cat-zzz {0%,100%{opacity:.5;transform:translateY(0)}50%{opacity:1;transform:translateY(-7px)}}
+@keyframes cat-peek {from{transform:translateY(22px)}to{transform:translateY(0)}}
+@keyframes cat-push {0%,100%{transform:rotate(0)}50%{transform:translateX(6px) rotate(12deg)}}
+@media(max-width:1050px) and (min-width:768px){.cat-hero-grid{grid-template-columns:minmax(0,1.5fr) minmax(115px,.7fr) minmax(0,1fr);gap:14px}.cat-hero-grid h1.hero-name{font-size:clamp(2.35rem,5.1vw,4.4rem)}.cat-hero-grid .cat-stage{height:140px}.cat-hero-grid .cat-hero-slot{min-height:185px}.cat-hero-grid .hero-meta p{padding-left:12px}}
+@media(max-width:767px){.cat-hero-grid{grid-template-columns:1fr;gap:16px}.cat-hero-grid h1.hero-name{font-size:clamp(2.85rem,12vw,4.5rem)}.cat-hero-grid .cat-hero-slot{width:min(240px,100%);min-height:143px;margin:auto}.cat-hero-grid .cat-stage{height:100px}.cat-hero-grid .cat-pet{width:100px}.cat-hero-grid .hero-meta{max-width:100%}.hero-section:has(.cat-hero-slot){padding-top:36px;padding-bottom:105px}}
+@media(prefers-reduced-motion:reduce){.cat-visitor,.cat-companion *,.project-card.cat-nudged{animation:none!important;transition:none!important}}
+.cat-push-paw {display:none;}
+.cat-visitor.is-pushing .cat-push-paw {display:inline;}
+.cat-visitor.is-pushing svg {transform-origin:70% 85%;}
+@keyframes cat-nudge {0%,100%{translate:0 0}38%{translate:0 8px}70%{translate:0 -2px}}
+
+/* Hero grid: explicit columns prevent utility CSS from creating a second row. */
+.hero-section .cat-hero-grid {grid-template-columns:minmax(0,1.5fr) minmax(0,.85fr) minmax(0,1fr) !important; grid-template-rows:auto; grid-auto-flow:row; gap:clamp(14px,2.3vw,36px);}
+.hero-section .cat-hero-grid > .cat-hero-name-column {grid-column:1 / 2 !important;grid-row:1; }
+.hero-section .cat-hero-grid > .cat-hero-slot {grid-column:2 / 3 !important;grid-row:1; width:100%; max-width:none; }
+.hero-section .cat-hero-grid > .hero-meta {grid-column:3 / 4 !important;grid-row:1;min-width:0;}
+.hero-section .cat-hero-grid h1.hero-name {font-size:clamp(2rem,5.7vw,6.2rem);line-height:1.03;}
+.cat-name-line {display:block;white-space:nowrap;}
+.hero-section .cat-hero-grid .cat-caption {white-space:nowrap;}
+.hero-section .cat-hero-grid .hero-meta p {font-size:clamp(.85rem,1.3vw,1.125rem);}
+.hero-section .cat-hero-grid .hero-meta > div {flex-wrap:wrap;justify-content:flex-start;}
+@media(min-width:768px) and (max-width:1050px){.hero-section .cat-hero-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr) minmax(0,1fr)!important;gap:12px}.hero-section .cat-hero-grid h1.hero-name{font-size:clamp(2rem,4.7vw,3.5rem)}.hero-section .cat-hero-grid .cat-pet{width:90px}}
+@media(max-width:767px){.hero-section .cat-hero-grid {grid-template-columns:minmax(0,1fr)!important;gap:18px}.hero-section .cat-hero-grid > .cat-hero-name-column,.hero-section .cat-hero-grid > .cat-hero-slot,.hero-section .cat-hero-grid > .hero-meta{grid-column:1 / 2!important;grid-row:auto}.hero-section .cat-hero-grid h1.hero-name{font-size:clamp(2.5rem,11vw,4.1rem)}.hero-section .cat-hero-grid > .cat-hero-slot{max-width:240px;margin:auto}.hero-section .cat-hero-grid .hero-meta p{font-size:1rem}}
+
+/* The character pops up from the card edge, with paws resting on its rim. */
+.project-card {position:relative;}
+.project-card.cat-featured {border-color:#4ade8080;}
+.cat-project-peek {position:absolute;right:12px;top:-52px;width:82px;height:61px;overflow:hidden;pointer-events:none;z-index:6;}
+.cat-project-peek svg {width:100%;display:block;animation:peek-emerge .75s cubic-bezier(.2,.8,.2,1) both;}
+.cat-project-peek .cat-heart,.cat-trait-scene .cat-heart,.cat-project-peek .cat-glasses,.cat-project-peek .cat-book,.cat-trait-scene .cat-glasses,.cat-trait-scene .cat-book{display:none;}
+.cat-peek-paws {position:absolute;bottom:1px;left:18px;width:17px;height:9px;border:1px solid #80978a;background:#c8d5cd;border-radius:10px;box-shadow:28px 0 0 -1px #c8d5cd,28px 0 0 0 #80978a;animation:peek-paws .75s .18s both;}
+.cat-project-peek.is-retreating svg {animation:peek-retreat .8s ease-in both;}
+.cat-project-peek.is-retreating .cat-peek-paws {animation:peek-retreat .65s ease-in both;}
+@keyframes peek-emerge{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes peek-paws{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes peek-retreat{to{transform:translateY(100%);opacity:0}}
+.cat-companion .cat-stage,.cat-companion .cat-caption {transition:opacity .35s ease;}
+.cat-companion.is-visiting .cat-stage,.cat-companion.is-visiting .cat-caption{visibility:visible;opacity:0;pointer-events:none;}
+
+/* Trait paw: a real button advances the existing stack on paw contact. */
+.cat-trait-wrap {position:relative;padding-top:80px;}
+.cat-trait-scene {position:absolute;top:0;right:calc(50% - 100px);width:90px;height:80px;z-index:5;background:none;border:0;padding:0;cursor:pointer;color:#a7b8ad;text-align:center;}
+.cat-trait-scene[hidden]{display:none;}
+.cat-trait-scene svg {display:block;width:78px;height:74px;margin:auto;overflow:visible;}
+.cat-trait-scene .cat-push-paw{display:inline;transform-origin:130px 140px;transform:rotate(-22deg);}
+.cat-trait-label {position:absolute;top:9px;left:-67px;white-space:nowrap;font-size:10px;color:#a3afa6;}
+.cat-trait-scene:hover .cat-trait-label,.cat-trait-scene:focus-visible .cat-trait-label{color:#4ade80;}
+.cat-trait-scene:focus-visible{outline:1px solid #4ade80;border-radius:10px;}
+.cat-trait-scene.is-swiping svg {animation:trait-lean 1s ease both;}
+.cat-trait-scene.is-swiping .cat-push-paw{animation:trait-paw 1s ease both;}
+@keyframes trait-lean{0%,100%{transform:translateY(0)}35%,55%{transform:translate(-9px,7px) rotate(-10deg)}}
+@keyframes trait-paw{0%,100%{transform:rotate(-22deg)}35%{transform:translate(-18px,8px) rotate(13deg)}48%{transform:translate(24px,11px) rotate(-30deg)}}
+@media(max-width:767px){.cat-trait-wrap{padding-top:72px}.cat-trait-scene{height:70px;top:0}}
+@media(prefers-reduced-motion:reduce){.cat-project-peek,.cat-project-peek *, .cat-trait-scene *, .cat-companion * {animation:none!important;transition:none!important}}
+.cat-companion.is-at-traits .cat-stage,.cat-companion.is-at-traits .cat-caption{opacity:0;pointer-events:none;}
+.cat-trait-scene{opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .4s,transform .4s;}
+.cat-trait-scene.is-present{opacity:1;transform:translateY(0);pointer-events:auto;}
+.cat-trait-scene:not(.is-present){visibility:hidden;}
+@media(prefers-reduced-motion:reduce){.cat-trait-scene{transition:none!important}}
+
+/* V4: center the entire composition; equal side columns put the mascot at page center. */
+@media(min-width:1051px){
+  .hero-section .cat-hero-grid{max-width:1260px;margin-inline:auto;grid-template-columns:minmax(0,1fr) minmax(230px,.85fr) minmax(0,1fr)!important;gap:clamp(22px,3vw,48px);}
+  .hero-section .cat-hero-grid h1.hero-name{font-size:clamp(3.1rem,5.05vw,4.75rem);line-height:1.02;}
+  .hero-section .cat-hero-grid > .cat-hero-name-column{justify-self:end;}
+  .hero-section .cat-hero-grid .cat-stage{height:250px;}
+  .hero-section .cat-hero-grid .cat-pet{width:clamp(155px,14vw,205px);}
+  .hero-section .cat-hero-grid > .cat-hero-slot{min-height:300px;}
+  .hero-section .cat-hero-grid .hero-meta{max-width:350px;}
+  .hero-section .cat-hero-grid .hero-meta p{font-size:clamp(1rem,1.25vw,1.18rem);}
+}
+@media(min-width:768px) and (max-width:1050px){
+ .hero-section .cat-hero-grid{max-width:890px;margin-inline:auto;grid-template-columns:minmax(0,1fr) minmax(130px,.75fr) minmax(0,1fr)!important;gap:18px;}
+ .hero-section .cat-hero-grid h1.hero-name{font-size:clamp(2.15rem,4.3vw,3.1rem);}
+ .hero-section .cat-hero-grid .cat-stage{height:182px;}
+ .hero-section .cat-hero-grid .cat-pet{width:124px;}
+}
+@media(max-width:767px){
+ .hero-section .cat-hero-grid{max-width:420px;margin:auto;gap:14px;}
+ .hero-section .cat-hero-grid > .cat-hero-name-column{grid-row:1;justify-self:center;text-align:center;}
+ .hero-section .cat-hero-grid > .hero-meta{grid-row:2;justify-self:center;}
+ .hero-section .cat-hero-grid > .cat-hero-slot{grid-row:3;max-width:290px;width:100%;min-height:205px;}
+ .hero-section .cat-hero-grid .hero-meta p{font-size:.95rem;}
+ .hero-section .cat-hero-grid .hero-meta > div{justify-content:center;margin-top:12px;}
+ .hero-section .cat-hero-grid h1.hero-name{font-size:clamp(2.25rem,10vw,3.6rem);}
+ .hero-section .cat-hero-grid .cat-stage{height:162px;}
+ .hero-section .cat-hero-grid .cat-pet{width:115px;}
+ .hero-section .cat-hero-grid .cat-ball{width:30px;height:30px;}
+ .cat-companion.is-mini .cat-ball{width:24px;height:24px;}
+ .cat-pet{touch-action:pan-y;}
+ .cat-ball::after{content:"";position:absolute;inset:-8px;border-radius:50%;}
+}
+.cat-ball{z-index:3;will-change:bottom,left,transform}
+.cat-pet{will-change:bottom,left}
+.cat-trait-label{left:-108px;font-size:10px;}
+@media(prefers-reduced-motion:reduce){.cat-ball,.cat-pet{will-change:auto}}
+/* A catch is a settled pose, never a looping walk/hop animation. */
+.cat-pet.is-caught svg {animation:none;}
+.cat-pet.is-caught .cat-foot {animation:none;}
+.cat-pet.is-caught .cat-push-paw {display:inline;}
+.cat-pet.is-sleeping .cat-push-paw {display:none;}
+/* Experience cards clip their own children, so anchor the peeking art to their top edge. */
+.cat-experience-peek {position:fixed;right:auto;top:0;left:0;z-index:34;pointer-events:none;}
