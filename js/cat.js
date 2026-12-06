@@ -72,7 +72,7 @@
   const idleMessage=()=>hero&&!mascot.classList.contains('is-mini')?(touchUI.matches?'Swipe the ball up!':'Flick the ball up!'):message;
   let hidden = readHidden(), sleeping = false, lastActivity = performance.now(), lastPlay = performance.now(), timer, frame, lastTick = 0;
   let catX=.48, ballX=.82, ballY=0, vx=0, vy=0, spin=0, dragging=false, dragged=false, dragX=0, dragY=0, dragT=0, target=catX, chase=false, walkUntil=0, jumpStart=-Infinity, jumpHeight=0, jumpPower=0, lastJump=-Infinity, approachSide=-1, caught=false, throwAt=0, landing=null, catVelocity=0;
-  let studyScenes=[], studyVisit=null, studyNext=0, studyCheck=0, studyIndex=-1, studyCandidate=-1, studyCandidateSince=0;
+  let studyScenes=[], studyVisit=null, studyCheck=0, studyIndex=-1, studyCandidate=-1, studyCandidateSince=0;
   let visit = null, lastVisit = -15000, lastCard = null, traitScene = null, traitBusy = false, traitCount=0, traitNext=0, traitWasVisible=false, traitManualUntil=0, traitSynthetic=false;
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
   const active = () => { lastActivity = performance.now(); };
@@ -281,7 +281,7 @@
       if(def.kind==='tutor')def.target.parentElement.classList.add('cat-study-tutor-host');
       if(def.kind==='extra')def.target.classList.add('cat-study-extra-target');
       def.target.parentElement.insertBefore(rail,def.after?def.target.nextSibling:def.target);
-      const scene={...def,rail,actor,interactive,count:0};
+      const scene={...def,rail,actor,interactive,count:0,seen:false};
       studyScenes.push(scene);
       if(interactive)actor.addEventListener('click',()=>{
         if(hidden||document.querySelector('.project-modal:not([hidden])')||(!reduced.matches&&!rail.classList.contains('is-active')))return;
@@ -334,6 +334,12 @@
   const updateStudy=now=>{
     if(!study||now-studyCheck<150)return;
     studyCheck=now;
+    // A scene is eligible again only after its card and rail genuinely leave the viewport.
+    // Merely reading, tapping, or waiting on the same section cannot replay it.
+    for(const scene of studyScenes){
+      const r=scene.rail.getBoundingClientRect(),t=scene.target.getBoundingClientRect();
+      if(Math.max(r.bottom,t.bottom)<-32||Math.min(r.top,t.top)>innerHeight+32)scene.seen=false;
+    }
     const blocked=studyBlocked();
     const openedPdf=document.querySelector('[data-pdf-frame][src]'),pdfRect=openedPdf?.getBoundingClientRect();
     mascot.classList.toggle('is-study-reading',blocked||Boolean(pdfRect&&pdfRect.bottom>0&&pdfRect.top<innerHeight));
@@ -341,19 +347,17 @@
     if(studyVisit){
       const t=now-studyVisit.start,scene=studyVisit.scene;
       if(!studyVisible(scene)||!studyAnchor(scene)){finishStudyVisit();return;}
-      if(document.activeElement===scene.actor){scene.rail.classList.remove('is-retreating');return;}
+      if(document.activeElement===scene.actor&&scene.actor.matches(':focus-visible')){scene.rail.classList.remove('is-retreating');return;}
       if(t>4000){finishStudyVisit();return;}
       if(t>3100)scene.rail.classList.add('is-retreating');
       return;
     }
-    if(dragging||chase||visit||traitBusy){studyCandidate=-1;return;}
-    // Fast arrival for a new section, but leave a reading-friendly pause for repeats.
-    const previous=studyScenes[studyIndex];
-    if(now<studyNext&&previous&&studyVisible(previous)){studyCandidate=-1;return;}
+    if(sleeping||dragging||chase||visit||traitBusy){studyCandidate=-1;return;}
+    // Only enter an unplayed, visible scene. No timer can wake a sleeping cat.
     let eligible=-1;
     for(let offset=1;offset<=studyScenes.length;offset++){
       const index=(studyIndex+offset+studyScenes.length)%studyScenes.length,scene=studyScenes[index];
-      if(!studyVisible(scene))continue;
+      if(scene.seen||!studyVisible(scene))continue;
       eligible=index;break;
     }
     if(eligible<0){studyCandidate=-1;return;}
@@ -363,10 +367,10 @@
       const index=eligible,scene=studyScenes[index];
       scene.count++;
       if(!studyAnchor(scene)){scene.count--;studyCandidate=-1;return;}
-      studyIndex=index;studyCandidate=-1;
+      studyIndex=index;studyCandidate=-1;scene.seen=true;
       scene.rail.classList.add('is-active');scene.rail.setAttribute('data-cat-phase','active');
       if(scene.interactive)scene.actor.tabIndex=0;
-      studyVisit={scene,start:now};studyNext=now+6000;mascot.classList.add('is-study-local');
+      studyVisit={scene,start:now};mascot.classList.add('is-study-local');
     }
   };
   const clearTopEdge=card=>{
@@ -394,7 +398,7 @@
     return null;
   };
   const startVisit=(card,now)=>{
-    if(hidden||dragging||chase||visit||traitBusy||reduced.matches||!mascot.classList.contains('is-mini')||now-lastVisit<9500||!eligible(card)||document.querySelector('.project-modal:not([hidden])'))return false;
+    if(study||hidden||dragging||chase||visit||traitBusy||reduced.matches||!mascot.classList.contains('is-mini')||now-lastVisit<9500||!eligible(card)||document.querySelector('.project-modal:not([hidden])'))return false;
     const isExperience=experienceCards.includes(card);
     const node=document.createElement('span');
     node.className='cat-project-peek'+(isExperience?' cat-experience-peek':'');node.setAttribute('aria-hidden','true');
@@ -456,7 +460,7 @@
     const dt=Math.min(.033,(now-(lastTick||now))/1000);lastTick=now;
     if(!hidden && !document.hidden) {
       measureArena();
-      if(!sleeping && !dragging && !chase && !visit && !traitBusy && now-lastActivity>10000) {
+      if(!sleeping && !dragging && !chase && !visit && !studyVisit && !traitBusy && now-lastActivity>=10000) {
         sleeping=true;pet.classList.add('is-sleeping');pet.classList.remove('is-walking');caption.textContent='Zzz…';
       }
       if(!sleeping && !visit && !traitBusy && !reduced.matches) {
@@ -524,7 +528,7 @@
         jumpHeight=landing.catY*(1-ease);ballY=landing.ballY*(1-ease);
         if(k===1){landing=null;jumpHeight=ballY=0;}
       }
-      if(!visit&&!traitBusy&&!dragging&&!chase&&!reduced.matches&&mascot.classList.contains('is-mini')&&now-lastVisit>=9500&&!inView(stack,40)){
+      if(!study&&!visit&&!traitBusy&&!dragging&&!chase&&!reduced.matches&&mascot.classList.contains('is-mini')&&now-lastVisit>=9500&&!inView(stack,40)){
         const candidate=nextContextCard();if(candidate)startVisit(candidate,now);
       }
       catX=clampCat(catX);ballX=clampBall(ballX);

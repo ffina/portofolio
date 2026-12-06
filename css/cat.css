@@ -283,3 +283,24 @@
 @media(prefers-reduced-motion:reduce){
   .cat-study-extra:not(.is-static) + .cat-study-extra-target{margin-top:3rem!important;}
 }
+
+/* V4.8: a compact study buddy returns to the corner between one-shot scenes. */
+.cat-companion.is-study-local .cat-stage,
+.cat-companion.is-study-local .cat-caption,
+.cat-companion.is-study-reading .cat-stage,
+.cat-companion.is-study-reading .cat-caption{visibility:hidden;}
+@media(max-width:767px){
+  .cat-companion.is-study.is-mini{
+    width:64px;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));
+    pointer-events:none;
+  }
+  .cat-companion.is-study.is-mini .cat-stage{
+    display:block;height:48px;border:0;pointer-events:none;
+  }
+  .cat-companion.is-study.is-mini .cat-pet{width:48px;pointer-events:auto;}
+  .cat-companion.is-study.is-mini .cat-ball,.cat-companion.is-study.is-mini .cat-caption{display:none;}
+  .cat-companion.is-study.is-mini .cat-toggle{pointer-events:auto;white-space:nowrap;}
+  .cat-companion.is-study.is-mini.is-hidden .cat-stage{display:none;}
+  .cat-companion.is-study.is-mini.is-study-local .cat-pet,
+  .cat-companion.is-study.is-mini.is-study-reading .cat-pet{pointer-events:none;}
+}
