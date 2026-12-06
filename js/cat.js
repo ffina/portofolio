@@ -71,7 +71,8 @@
   const message = study ? 'Study buddy' : project ? 'Project inspector' : 'A little company ♡';
   const idleMessage=()=>hero&&!mascot.classList.contains('is-mini')?(touchUI.matches?'Swipe the ball up!':'Flick the ball up!'):message;
   let hidden = readHidden(), sleeping = false, lastActivity = performance.now(), lastPlay = performance.now(), timer, frame, lastTick = 0;
-  let catX=.48, ballX=.82, ballY=0, vx=0, vy=0, spin=0, dragging=false, dragged=false, dragX=0, dragY=0, dragT=0, target=catX, chase=false, walkUntil=0, jumpStart=-Infinity, jumpHeight=0, jumpPower=0, lastJump=-Infinity, approachSide=-1, caught=false, throwAt=0, landing=null;
+  let catX=.48, ballX=.82, ballY=0, vx=0, vy=0, spin=0, dragging=false, dragged=false, dragX=0, dragY=0, dragT=0, target=catX, chase=false, walkUntil=0, jumpStart=-Infinity, jumpHeight=0, jumpPower=0, lastJump=-Infinity, approachSide=-1, caught=false, throwAt=0, landing=null, catVelocity=0;
+  let studyScenes=[], studyVisit=null, studyNext=0, studyCheck=0, studyIndex=-1, studyCandidate=-1, studyCandidateSince=0;
   let visit = null, lastVisit = -15000, lastCard = null, traitScene = null, traitBusy = false, traitCount=0, traitNext=0, traitWasVisible=false, traitManualUntil=0, traitSynthetic=false;
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
   const active = () => { lastActivity = performance.now(); };
@@ -94,8 +95,10 @@
     mascot.classList.toggle('is-hidden', hidden);
     toggle.textContent = hidden ? 'Show cat' : 'Hide cat';
     toggle.setAttribute('aria-expanded', String(!hidden));
-    if(hidden) { finishVisit(); chase = dragging = false; vx=vy=ballY=jumpHeight=0; target = catX; caught=false; landing=null; pet.classList.remove('is-walking','is-caught'); }
+    if(hidden) { finishVisit(); chase = dragging = false; vx=vy=ballY=jumpHeight=0; target = catX; caught=false; landing=null; catVelocity=0; pet.classList.remove('is-walking','is-caught'); }
     if(traitScene) traitScene.hidden=hidden;
+    if(hidden) finishStudyVisit();
+    studyScenes.forEach(scene=>{scene.rail.hidden=hidden;});
     if(hidden) mascot.classList.remove('is-at-traits');
   };
   caption.textContent = hero ? (touchUI.matches?'Swipe the ball up!':'Flick the ball up!') : message;
@@ -130,18 +133,37 @@
     if(performance.now()-lastRub>280){lastRub=performance.now();wake();say('Purr… ♡','is-petted');}
   },{passive:true});
   ['pointerup','pointercancel','pointerleave'].forEach(type=>pet.addEventListener(type,()=>{rubbing=false;}));
-  const floor = () => Math.max(0,stage.clientHeight-ball.offsetHeight-6);
-  const stageWidth=()=>Math.max(1,stage.clientWidth||stage.getBoundingClientRect().width);
-  const ballInset=()=>Math.min(.45,Math.max(.08,(ball.offsetWidth/2+3)/stageWidth()));
-  const catInset=()=>Math.min(.48,Math.max(.17,(pet.offsetWidth/2+2)/stageWidth()));
+  // Read arena dimensions once per frame; render positions with transforms, not layout changes.
+  let arenaWidth=1, arenaHeight=1, petWidth=1, petHeight=1, ballWidth=1, ballHeight=1;
+  const measureArena=()=>{
+    arenaWidth=Math.max(1,stage.clientWidth||stage.getBoundingClientRect().width);
+    arenaHeight=Math.max(1,stage.clientHeight);
+    petWidth=Math.max(1,pet.offsetWidth);petHeight=Math.max(1,pet.offsetHeight);
+    ballWidth=Math.max(1,ball.offsetWidth);ballHeight=Math.max(1,ball.offsetHeight);
+  };
+  measureArena();
+  const gravity=800;
+  const floor=()=>Math.max(0,arenaHeight-ballHeight-6);
+  const stageWidth=()=>arenaWidth;
+  const ballInset=()=>Math.min(.45,Math.max(.055,(ballWidth/2+3)/arenaWidth));
+  const catInset=()=>Math.min(.48,Math.max(.12,(petWidth/2+2)/arenaWidth));
   const clampBall=x=>clamp(x,ballInset(),1-ballInset());
   const clampCat=x=>clamp(x,catInset(),1-catInset());
+  let renderedPet='',renderedBall='';
+  const renderPosition=()=>{
+    const round=n=>Math.round(n*10)/10;
+    const p=`translate3d(${round(catX*arenaWidth-petWidth/2)}px,${round(-jumpHeight)}px,0)`;
+    const b=`translate3d(${round(ballX*arenaWidth-ballWidth/2)}px,${round(-ballY)}px,0) rotate(${round(spin%360)}deg)`;
+    if(p!==renderedPet){pet.style.transform=p;renderedPet=p;}
+    if(b!==renderedBall){ball.style.transform=b;renderedBall=b;}
+  };
+  renderPosition();
   const releaseCatch=()=>{
-    caught=false;landing=null;jumpHeight=0;pet.classList.remove('is-caught','is-playing','is-walking');
+    caught=false;landing=null;jumpHeight=0;catVelocity=0;pet.classList.remove('is-caught','is-playing','is-walking');
   };
   const catchBall=now=>{
     if(caught)return;
-    caught=true;chase=false;vx=vy=0;target=catX;walkUntil=0;
+    caught=true;chase=false;vx=vy=catVelocity=0;target=catX;walkUntil=0;
     landing={start:now,catY:jumpHeight,ballY};
     lastPlay=now;clearTimeout(timer);pet.classList.remove('is-walking','is-playing','is-petted');
     pet.classList.add('is-caught');
@@ -154,10 +176,10 @@
     if(reduced.matches){ballX=clampBall(ballX>.5?.2:.8);ballY=0;catX=clampCat(ballX);catchBall(performance.now());}
     else caption.textContent='Catch me if you can!';
   };
-  const defaultThrow=()=>throwBall(ballX>.5?-2:2,Math.min(460,Math.sqrt(2*950*Math.max(25,floor()*.65))));
+  const defaultThrow=()=>throwBall(ballX>.5?-2:2,Math.min(650,Math.sqrt(2*gravity*Math.max(25,floor()*.88))));
   ball.addEventListener('pointerdown', e=>{
     if(e.button!==0)return;
-    e.preventDefault();wake();releaseCatch();dragging=true;dragged=false;vx=vy=0;chase=true;approachSide=ballX>=catX?-1:1;
+    e.preventDefault();measureArena();wake();releaseCatch();dragging=true;dragged=false;vx=vy=0;chase=true;approachSide=ballX>=catX?-1:1;
     dragX=e.clientX;dragY=e.clientY;dragT=performance.now();ball.setPointerCapture(e.pointerId);caption.textContent='Flick up or sideways!';
   });
   ball.addEventListener('pointermove', e=>{
@@ -165,9 +187,9 @@
     const r=stage.getBoundingClientRect(),now=performance.now(),elapsed=Math.max(12,now-dragT);
     if(Math.hypot(e.clientX-dragX,e.clientY-dragY)>2)dragged=true;
     vx=clamp((e.clientX-dragX)/elapsed*1000/Math.max(1,r.width),-4,4);
-    vy=clamp((dragY-e.clientY)/elapsed*1000,-780,780);
+    vy=clamp((dragY-e.clientY)/elapsed*1000,-1050,1050);
     ballX=clampBall((e.clientX-r.left)/Math.max(1,r.width));
-    ballY=clamp(r.bottom-e.clientY-ball.offsetHeight/2,0,floor());
+    ballY=clamp(r.bottom-e.clientY-ballHeight/2,0,floor());
     dragX=e.clientX;dragY=e.clientY;dragT=now;
   });
   ball.addEventListener('pointerup', e=>{
@@ -185,7 +207,7 @@
     const r=stage.getBoundingClientRect();
     look(e.clientX,e.clientY);
     if((e.pointerType==='touch'||touchUI.matches)&&!reduced.matches){
-      throwBall(clamp(((e.clientX-r.left)/r.width-ballX)*3,-2.8,2.8),Math.min(420,Math.sqrt(2*950*Math.max(20,r.bottom-e.clientY))));
+      throwBall(clamp(((e.clientX-r.left)/r.width-ballX)*3,-2.8,2.8),Math.min(620,Math.sqrt(2*gravity*Math.max(20,r.bottom-e.clientY))));
     }
   },{passive:true});
   const resetStage=()=>{releaseCatch();catX=.48;ballX=.82;vx=vy=ballY=jumpHeight=0;dragging=chase=false;target=catX;};
@@ -212,6 +234,140 @@
     const svg=pet.querySelector('svg').cloneNode(true);
     svg.querySelector('.cat-pupils')?.removeAttribute('transform');
     return svg;
+  };
+  // Calculus scenes are anchored to card edges, away from reading and controls.
+  function finishStudyVisit(){
+    if(!studyVisit)return;
+    studyVisit.scene.rail.classList.remove('is-active','is-retreating');
+    studyVisit.scene.rail.setAttribute('data-cat-phase','idle');
+    if(studyVisit.scene.interactive)studyVisit.scene.actor.tabIndex=-1;
+    studyVisit=null;mascot.classList.remove('is-study-local');
+  }
+  if(study){
+    const tutor=document.querySelector('[data-carousel]');
+    const stats=document.querySelector('[data-count-target]')?.parentElement?.parentElement;
+    const feedback=document.querySelector('#feedback-grid');
+    const pdf=document.querySelector('[data-pdf-embed]');
+    const extra=[...document.querySelectorAll('.after-hero h3')].find(el=>/extra materials/i.test(el.textContent))?.parentElement;
+    const definitions=[
+      {kind:'tutor',target:tutor?.closest('.zoom-section'),anchor:tutor,after:true,label:'Next photo →',action:()=>tutor?.querySelector('[data-carousel-next]')?.click()},
+      {kind:'stats',target:stats,peek:true},
+      {kind:'feedback',target:feedback,peek:true},
+      {kind:'notes',target:pdf,action:()=>{}},
+      {kind:'extra',target:extra}
+    ];
+    definitions.forEach(def=>{
+      if(!def.target?.parentElement)return;
+      const rail=document.createElement('div');
+      rail.className='cat-study-rail cat-study-'+def.kind;
+      rail.hidden=hidden;
+      const interactive=Boolean(def.action);
+      const actor=document.createElement(interactive?'button':'span');
+      actor.className='cat-study-actor';
+      if(interactive){
+        actor.type='button';actor.tabIndex=-1;
+        actor.setAttribute('aria-label',def.kind==='tutor'?'Cat: show next tutoring photo':'Pet the studying cat');
+      }else actor.setAttribute('aria-hidden','true');
+      const art=document.createElement('span');art.className='cat-study-art';
+      const svg=sceneArt();
+      if(def.peek)svg.setAttribute('viewBox','0 0 200 137');
+      art.append(svg);actor.append(art);
+      if(def.label){const label=document.createElement('span');label.className='cat-study-label';label.textContent=def.label;label.setAttribute('aria-hidden','true');actor.append(label);}
+      const prop=document.createElement('span');prop.className='cat-study-prop';prop.setAttribute('aria-hidden','true');
+      prop.textContent=def.kind==='stats'?'∫':def.kind==='extra'?'✎':def.kind==='notes'?'↗':'';
+      actor.append(prop);
+      if(def.peek){const paws=document.createElement('span');paws.className='cat-study-paws';paws.setAttribute('aria-hidden','true');actor.append(paws);}
+      rail.append(actor);
+      if(def.kind==='tutor')def.target.parentElement.classList.add('cat-study-tutor-host');
+      if(def.kind==='extra')def.target.classList.add('cat-study-extra-target');
+      def.target.parentElement.insertBefore(rail,def.after?def.target.nextSibling:def.target);
+      const scene={...def,rail,actor,interactive,count:0};
+      studyScenes.push(scene);
+      if(interactive)actor.addEventListener('click',()=>{
+        if(hidden||document.querySelector('.project-modal:not([hidden])')||(!reduced.matches&&!rail.classList.contains('is-active')))return;
+        if(actor.classList.contains('is-pawing'))return;
+        wake();actor.classList.add('is-pawing');
+        const invoke=()=>{if(!hidden&&rail.isConnected!==false&&(reduced.matches||studyVisible(scene))&&!document.querySelector('.project-modal:not([hidden])'))def.action();};
+        if(reduced.matches)invoke();else setTimeout(invoke,260);
+        setTimeout(()=>actor.classList.remove('is-pawing'),750);
+      });
+      if(reduced.matches&&interactive){rail.classList.add('is-static');actor.tabIndex=0;}
+    });
+  }
+  const studyVisible=scene=>{
+    const r=scene.rail.getBoundingClientRect(),t=scene.target.getBoundingClientRect();
+    return r.width>0&&r.height>0&&r.top>=20&&r.bottom<=innerHeight-24&&t.bottom>0&&t.top<innerHeight;
+  };
+  // Match the actual card edge, including rotated feedback cards and responsive rows.
+  const studyAnchor=scene=>{
+    const r=scene.rail.getBoundingClientRect(), target=(scene.anchor||scene.target).getBoundingClientRect();
+    if(!r.width||!target.width)return false;
+    if(scene.kind==='tutor'){
+      scene.rail.style.setProperty('--study-pos','50%');
+      scene.rail.style.setProperty('--study-bottom','0px');
+      return true;
+    }
+    let anchor=target;
+    if(scene.peek){
+      const selector=scene.kind==='feedback'?'.feedback-card':':scope > div';
+      const candidates=[...scene.target.querySelectorAll(selector)]
+        .map(el=>el.getBoundingClientRect()).filter(b=>b.width>70&&b.height>0);
+      if(!candidates.length)return false;
+      const firstTop=Math.min(...candidates.map(b=>b.top));
+      const topRow=candidates.filter(b=>b.top<firstTop+35);
+      anchor=topRow[(Math.max(1,scene.count)-1)%topRow.length];
+    }
+    const actorWidth=scene.actor.offsetWidth||80;
+    const half=Math.min(actorWidth/2+2,r.width/2);
+    const desired=scene.peek?anchor.left+anchor.width*.5:
+      anchor.right-actorWidth/2-12;
+    const x=clamp(desired-r.left,half,Math.max(half,r.width-half));
+    // The paws/feet sit on the bordering surface, not a fixed percentage in empty space.
+    const edge=scene.after?r.bottom:anchor.top;
+    const y=scene.after?0:clamp(r.bottom-edge,-3,8);
+    scene.rail.style.setProperty('--study-pos',x+'px');
+    scene.rail.style.setProperty('--study-bottom',y+'px');
+    return true;
+  };
+  const studyBlocked=()=>Boolean(document.querySelector('.project-modal:not([hidden])')||
+    document.activeElement?.matches?.('[data-pdf-frame]'));
+  const updateStudy=now=>{
+    if(!study||now-studyCheck<150)return;
+    studyCheck=now;
+    const blocked=studyBlocked();
+    const openedPdf=document.querySelector('[data-pdf-frame][src]'),pdfRect=openedPdf?.getBoundingClientRect();
+    mascot.classList.toggle('is-study-reading',blocked||Boolean(pdfRect&&pdfRect.bottom>0&&pdfRect.top<innerHeight));
+    if(hidden||blocked||reduced.matches){finishStudyVisit();studyCandidate=-1;return;}
+    if(studyVisit){
+      const t=now-studyVisit.start,scene=studyVisit.scene;
+      if(!studyVisible(scene)||!studyAnchor(scene)){finishStudyVisit();return;}
+      if(document.activeElement===scene.actor){scene.rail.classList.remove('is-retreating');return;}
+      if(t>4000){finishStudyVisit();return;}
+      if(t>3100)scene.rail.classList.add('is-retreating');
+      return;
+    }
+    if(dragging||chase||visit||traitBusy){studyCandidate=-1;return;}
+    // Fast arrival for a new section, but leave a reading-friendly pause for repeats.
+    const previous=studyScenes[studyIndex];
+    if(now<studyNext&&previous&&studyVisible(previous)){studyCandidate=-1;return;}
+    let eligible=-1;
+    for(let offset=1;offset<=studyScenes.length;offset++){
+      const index=(studyIndex+offset+studyScenes.length)%studyScenes.length,scene=studyScenes[index];
+      if(!studyVisible(scene))continue;
+      eligible=index;break;
+    }
+    if(eligible<0){studyCandidate=-1;return;}
+    if(studyCandidate!==eligible){studyCandidate=eligible;studyCandidateSince=now;return;}
+    if(now-studyCandidateSince<450)return;
+    {
+      const index=eligible,scene=studyScenes[index];
+      scene.count++;
+      if(!studyAnchor(scene)){scene.count--;studyCandidate=-1;return;}
+      studyIndex=index;studyCandidate=-1;
+      scene.rail.classList.add('is-active');scene.rail.setAttribute('data-cat-phase','active');
+      if(scene.interactive)scene.actor.tabIndex=0;
+      studyVisit={scene,start:now};studyNext=now+6000;mascot.classList.add('is-study-local');
+    }
   };
   const clearTopEdge=card=>{
     const r=card.getBoundingClientRect();
@@ -297,16 +453,17 @@
     stack.addEventListener('click',()=>{if(!traitSynthetic)traitManualUntil=performance.now()+10000;});
   }
   const tick = now => {
-    const dt=Math.min(.04,(now-(lastTick||now))/1000);lastTick=now;
+    const dt=Math.min(.033,(now-(lastTick||now))/1000);lastTick=now;
     if(!hidden && !document.hidden) {
-      if(!sleeping && !dragging && !chase && !visit && !traitBusy && now-lastActivity>12000) {
+      measureArena();
+      if(!sleeping && !dragging && !chase && !visit && !traitBusy && now-lastActivity>10000) {
         sleeping=true;pet.classList.add('is-sleeping');pet.classList.remove('is-walking');caption.textContent='Zzz…';
       }
       if(!sleeping && !visit && !traitBusy && !reduced.matches) {
         if(!dragging&&!caught){
           const airborne=ballY>.1||Math.abs(vy)>1;
           if(airborne){
-            vy-=950*dt;ballY+=vy*dt;
+            vy-=gravity*dt;ballY+=vy*dt;
             if(ballY>floor()){ballY=floor();vy=-Math.abs(vy)*.46;}
             if(ballY<=0){ballY=0;vy=vy < -80 ? -vy*.53 : 0;vx*=.78;}
           }
@@ -326,29 +483,41 @@
           const inset=catInset();
           if(ballX<inset+.08)approachSide=1;
           else if(ballX>1-inset-.08)approachSide=-1;
-          else if(ballX-catX>.18)approachSide=-1;
-          else if(catX-ballX>.18)approachSide=1;
-          const reach=Math.min(.17,Math.max(.065,(pet.offsetWidth*.22+ball.offsetWidth*.35)/stageWidth()));
+          else if(ballX-catX>.28)approachSide=-1;
+          else if(catX-ballX>.28)approachSide=1;
+          const reach=Math.min(.19,Math.max(.07,(petWidth*.22+ballWidth*.35)/stageWidth()));
           target=clampCat(ballX+approachSide*reach);
-          if(ballY>25&&Math.abs(catX-ballX)<.25&&now-lastJump>900&&!dragging){
-            jumpStart=now;lastJump=now;jumpPower=Math.min(65,ballY*.55);
+          if(ballY>32&&Math.abs(catX-ballX)<.25&&now-lastJump>1100&&!dragging&&vy<100){
+            jumpStart=now;lastJump=now;jumpPower=Math.min(mascot.classList.contains('is-mini')?40:105,ballY*.55);
           }
           const jumpT=clamp((now-jumpStart)/560,0,1);
           jumpHeight=Math.sin(Math.PI*jumpT)*jumpPower;
           const grounded=ballY<2&&Math.abs(vy)<8;
-          const arrived=Math.abs(catX-target)<.018;
+          const arrived=Math.abs(catX-target)<=Math.max(.018,5/arenaWidth);
           const closeEnough=Math.abs(catX-ballX)<=Math.max(.17,reach+.035);
-          const pawReach=Math.max(.08,(pet.offsetWidth*.26+ball.offsetWidth*.5)/stageWidth());
-          const atPaw=Math.abs(catX-ballX)<pawReach&&Math.abs(ballY-jumpHeight)<Math.max(15,pet.offsetHeight*.24);
+          const pawReach=Math.max(.08,(petWidth*.26+ballWidth*.5)/stageWidth());
+          const atPaw=Math.abs(catX-ballX)<pawReach&&Math.abs(ballY-jumpHeight)<Math.max(15,petHeight*.24);
           // Capture immediately on contact after launch; lock the state until the next throw.
           if(!dragging&&now-throwAt>220&&((atPaw&&vy<=35)||(grounded&&Math.abs(vx)<.07&&(arrived||closeEnough))))catchBall(now);
         } else if(!caught&&now-lastPlay>6200 && hero && !mascot.classList.contains('is-mini')) {
           target=clampCat(catX>.5?.26:.72);walkUntil=now+1500;lastPlay=now;
         }
-        const delta=clampCat(target)-catX, moving=!caught&&Math.abs(delta)>.012 && (chase||dragging||now<walkUntil);
-        if(moving) catX=clampCat(catX+Math.sign(delta)*Math.min(Math.abs(delta),dt*(chase?.9:.33)));
+        const delta=clampCat(target)-catX;
+        const canMove=!caught&&(chase||dragging||now<walkUntil);
+        // A pixel dead-zone plus acceleration-limited movement avoids frame-to-frame reversals.
+        const tolerance=Math.max(.015,4/arenaWidth);
+        const desired=canMove&&Math.abs(delta)>tolerance?Math.sign(delta)*Math.min(chase?.85:.33,Math.abs(delta)*4):0;
+        catVelocity+=(desired-catVelocity)*(1-Math.exp(-12*dt));
+        if(!canMove||Math.abs(delta)<=tolerance){catVelocity=0;}
+        const move=catVelocity*dt;
+        if(move*delta>0)catX=clampCat(catX+Math.sign(delta)*Math.min(Math.abs(delta),Math.abs(move)));
+        const moving=canMove&&Math.abs(catVelocity)>.045&&Math.abs(delta)>tolerance;
         pet.classList.toggle('is-walking',moving);
-        if(chase || dragging){const r=stage.getBoundingClientRect();look(r.left+ballX*r.width,r.bottom-ballY-ball.offsetHeight/2);}
+        if(chase||dragging){
+          const dx=(ballX-catX)*arenaWidth,dy=jumpHeight+petHeight*.57-ballY-ballHeight/2;
+          const d=Math.max(38,Math.hypot(dx,dy));
+          eyes.setAttribute('transform',`translate(${dx/d*6} ${dy/d*6})`);
+        }
       }
       if(landing){
         const k=clamp((now-landing.start)/280,0,1),ease=k*k*(3-2*k);
@@ -359,8 +528,9 @@
         const candidate=nextContextCard();if(candidate)startVisit(candidate,now);
       }
       catX=clampCat(catX);ballX=clampBall(ballX);
-      pet.style.left=`${catX*100}%`;pet.style.bottom=`${jumpHeight}px`;ball.style.left=`${ballX*100}%`;ball.style.bottom=`${ballY}px`;ball.style.setProperty('--ball-spin',`${spin}deg`);
+      renderPosition();
       updateVisit(now);
+      updateStudy(now);
       const atTraits=Boolean(traitScene && inView(stack,40) && mascot.classList.contains('is-mini') && !visit && !dragging && !chase);
       mascot.classList.toggle('is-at-traits',atTraits);
       if(traitScene)traitScene.classList.toggle('is-present',atTraits);

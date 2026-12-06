@@ -169,3 +169,117 @@
 .cat-pet.is-sleeping .cat-push-paw {display:none;}
 /* Experience cards clip their own children, so anchor the peeking art to their top edge. */
 .cat-experience-peek {position:fixed;right:auto;top:0;left:0;z-index:34;pointer-events:none;}
+
+/* V4.3: compositor-only motion. Keep the body upright; animate only the little feet. */
+.cat-companion .cat-pet,.cat-companion .cat-ball {
+  left:0;bottom:0;transition:none!important;will-change:transform;
+}
+.cat-companion .cat-pet {transform:translate3d(0,0,0);}
+.cat-companion .cat-ball {transform:translate3d(0,0,0);}
+.cat-pet.is-walking svg {animation:none!important;}
+.cat-pet.is-walking .cat-foot-left,.cat-pet.is-walking .cat-foot-right {animation-duration:.34s;}
+.cat-pet.is-caught .cat-tail {animation:none;}
+.cat-pet.is-caught svg {animation:none!important;}
+@media(max-width:767px){
+  .hero-section:has(.cat-hero-slot){padding-inline:clamp(16px,5vw,28px);padding-top:30px;padding-bottom:105px;}
+  .hero-section .cat-hero-grid {max-width:470px;gap:18px;}
+  .hero-section .cat-hero-grid h1.hero-name {font-size:clamp(2.65rem,14vw,4.65rem);line-height:1.07;}
+  .hero-section .cat-hero-grid > .cat-hero-slot {max-width:440px;width:100%;min-height:305px;}
+  .hero-section .cat-hero-grid .cat-stage {height:clamp(245px,32vh,295px);}
+  .hero-section .cat-hero-grid .cat-pet {width:clamp(104px,29vw,130px);}
+  .hero-section .cat-hero-grid .cat-ball {width:28px;height:28px;}
+  .hero-section .cat-hero-grid .cat-caption {margin-top:8px;}
+}
+@media(prefers-reduced-motion:reduce){.cat-companion .cat-pet,.cat-companion .cat-ball{will-change:auto}}
+
+/* Calculus: compact rails anchored to the real top edge of each card. */
+.cat-study-rail {
+  --study-pos:85%;--study-bottom:0px;
+  position:relative;height:64px;margin:0;
+  isolation:isolate;pointer-events:none;overflow:visible;
+}
+.cat-study-rail[hidden]{display:none;}
+.cat-study-actor {
+  position:absolute;left:var(--study-pos);bottom:var(--study-bottom);
+  width:88px;height:64px;transform:translateX(-50%);padding:0;border:0;background:none;
+  opacity:0;visibility:hidden;pointer-events:none;color:#a3afa6;
+}
+.cat-study-art{display:block;width:78px;height:54px;margin:0 auto;overflow:hidden;position:absolute;bottom:0;left:50%;transform:translateX(-50%);}
+.cat-study-art svg{display:block;width:100%;height:100%;overflow:visible;transform:translateY(100%);}
+.cat-study-rail .cat-glasses{display:inline;}
+.cat-study-rail .cat-book,.cat-study-rail .cat-heart,.cat-study-rail .cat-push-paw{display:none;}
+.cat-study-rail.is-active .cat-study-actor,.cat-study-rail.is-static .cat-study-actor{opacity:1;visibility:visible;}
+.cat-study-rail.is-active .cat-study-art svg{animation:study-peek .7s cubic-bezier(.2,.8,.2,1) both;}
+.cat-study-rail.is-retreating .cat-study-art svg{animation:study-retreat .85s ease-in both;}
+.cat-study-rail.is-active button.cat-study-actor,.cat-study-rail.is-static button.cat-study-actor{pointer-events:auto;cursor:pointer;touch-action:manipulation;}
+.cat-study-rail button.cat-study-actor:focus-visible{outline:2px solid #4ade80;border-radius:10px;outline-offset:-2px;}
+.cat-study-label{position:absolute;right:calc(100% - 4px);bottom:9px;font-size:10px;line-height:14px;color:#4ade80;white-space:nowrap;}
+.cat-study-prop{position:absolute;right:0;top:5px;color:#4ade80;font-size:19px;line-height:1;opacity:0;}
+.cat-study-stats.is-active .cat-study-prop,.cat-study-extra.is-active .cat-study-prop{animation:study-prop 2s .45s ease both;}
+
+/* Full-body poses use the original viewBox and an uncropped art container. */
+.cat-study-notes,.cat-study-extra,.cat-study-tutor{height:90px;}
+.cat-study-notes .cat-study-actor,.cat-study-extra .cat-study-actor,.cat-study-tutor .cat-study-actor{height:90px;width:96px;}
+.cat-study-notes .cat-study-art,.cat-study-extra .cat-study-art,.cat-study-tutor .cat-study-art{height:88px;width:92px;}
+.cat-study-notes .cat-study-art svg,.cat-study-extra .cat-study-art svg,.cat-study-tutor .cat-study-art svg{width:92px;height:87.4px;}
+.cat-study-notes,.cat-study-feedback{margin-top:-14px;}
+.cat-study-notes .cat-book{display:inline;}
+.cat-study-notes.is-active .cat-book{transform-box:fill-box;transform-origin:center;animation:study-page 2.7s .65s ease both;}
+.cat-study-rail.is-active .is-pawing .cat-push-paw{display:inline;transform-box:fill-box;transform-origin:top;animation:study-paw .65s ease;}
+.cat-study-notes .is-pawing .cat-heart{display:inline;opacity:1;}
+.cat-study-rail.is-static .cat-study-art svg{transform:none;}
+.cat-study-rail.is-static .cat-study-actor{left:auto;right:0;transform:none;}
+.cat-study-paws{position:absolute;left:22px;bottom:-2px;width:15px;height:8px;background:#c8d5cd;border:1px solid #80978a;border-radius:7px;box-shadow:29px 0 0 -1px #c8d5cd,29px 0 0 0 #80978a;opacity:0;}
+.cat-study-rail.is-active .cat-study-paws{animation:peek-paws .7s .15s both;}
+.cat-study-rail.is-retreating .cat-study-paws{animation:study-paws-out .6s ease both;}
+.cat-companion.is-study-local .cat-stage,.cat-companion.is-study-local .cat-caption,.cat-companion.is-study-reading .cat-stage,.cat-companion.is-study-reading .cat-caption{opacity:0;pointer-events:none;}
+@keyframes study-peek{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes study-retreat{from{transform:translateY(0)}to{transform:translateY(100%)}}
+@keyframes study-paws-out{to{transform:translateY(-8px);opacity:0}}
+@keyframes study-prop{0%,100%{opacity:0;transform:translateY(7px) rotate(-12deg)}25%,75%{opacity:1;transform:translateY(0) rotate(8deg)}}
+@keyframes study-page{0%,40%,100%{transform:scaleX(1)}48%{transform:scaleX(.55)}60%{transform:scaleX(1)}}
+@keyframes study-paw{0%,100%{transform:rotate(0)}45%{transform:rotate(-35deg) translateY(-4px)}}
+@media(max-width:767px){
+  .cat-study-rail{height:56px;}
+  .cat-study-actor{width:76px;height:56px;}
+  .cat-study-art{width:70px;height:48px;}
+  .cat-study-notes,.cat-study-tutor,.cat-study-extra{height:76px;}
+  .cat-study-notes .cat-study-actor,.cat-study-tutor .cat-study-actor,.cat-study-extra .cat-study-actor{width:82px;height:76px;}
+  .cat-study-notes .cat-study-art,.cat-study-tutor .cat-study-art,.cat-study-extra .cat-study-art{width:78px;height:75px;}
+  .cat-study-notes .cat-study-art svg,.cat-study-tutor .cat-study-art svg,.cat-study-extra .cat-study-art svg{width:78px;height:74.1px;}
+  .cat-study-paws{left:17px;box-shadow:27px 0 0 -1px #c8d5cd,27px 0 0 0 #80978a;}
+  .cat-study-label{font-size:10px;}
+  .cat-companion.is-study.is-mini{width:auto;right:10px;bottom:10px;}
+  .cat-companion.is-study.is-mini .cat-stage,.cat-companion.is-study.is-mini .cat-caption{display:none;}
+  .cat-companion.is-study.is-mini .cat-toggle{min-height:34px;background:#151515e8;}
+}
+@media(prefers-reduced-motion:reduce){
+  .cat-study-rail:not(.is-static){display:none;}
+  .cat-study-rail *{animation:none!important;transition:none!important;}
+}
+
+/* V4.7: Extra sits on its actual card; tutor floats over the lower-right photo corner. */
+.cat-study-extra{margin-top:12px;}
+.cat-study-extra:not([hidden]) + .cat-study-extra-target{margin-top:0!important;}
+.cat-study-tutor-host{position:relative;}
+.cat-study-tutor{
+  position:absolute;z-index:4;isolation:auto;
+  left:auto;right:calc(1.5rem - 12px);bottom:-6px;width:96px;height:90px;margin:0;
+  --study-pos:50%;--study-bottom:0px;
+}
+.cat-study-tutor .cat-study-label{
+  left:auto;right:calc(100% - 4px);bottom:12px;
+}
+.cat-study-tutor.is-active .cat-study-art svg{
+  animation:study-float-in .55s ease-out both, study-float 2s .55s ease-in-out infinite alternate;
+}
+.cat-study-tutor.is-retreating .cat-study-art svg{animation:study-float-out .85s ease-in both;}
+@keyframes study-float-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes study-float{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+@keyframes study-float-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(9px)}}
+@media(min-width:768px){.cat-study-tutor{right:calc(2.5rem - 12px);}}
+@media(max-width:767px){.cat-study-tutor{width:82px;height:76px;bottom:0;}}
+@media(prefers-reduced-motion:reduce){.cat-study-tutor .cat-study-art svg{animation:none!important;}}
+@media(prefers-reduced-motion:reduce){
+  .cat-study-extra:not(.is-static) + .cat-study-extra-target{margin-top:3rem!important;}
+}
